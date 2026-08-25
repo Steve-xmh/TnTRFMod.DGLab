@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <AssemblyName>TnTRFMod.DGLab</AssemblyName>
+        <TargetFramework>net6.0</TargetFramework>
+        <Product>DG-Lab device integration with TnTRF</Product>
+        <Version>1.0.0</Version>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <LangVersion>latest</LangVersion>
+        <RestoreAdditionalProjectSources>
+            https://api.nuget.org/v3/index.json;
+            https://nuget.bepinex.dev/v3/index.json;
+            https://nuget.samboy.dev/v3/index.json
+        </RestoreAdditionalProjectSources>
+        <RootNamespace>TnTRFMod.DGLab</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.*" IncludeAssets="compile"/>
+        <PackageReference Include="BepInEx.PluginInfoProps" Version="2.*"/>
+    </ItemGroup>
+    
+    <ItemGroup>
+        <Reference Include="$(GameDir)\BepInEx\interop\*.dll" Private="false"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- DGLab 自己的语言资源，通过 I18n.LoadMixin 合并进主模组的语言表。 -->
+        <EmbeddedResource Include="Resources\Locales.toml" LogicalName="TnTRFMod.DGLab.Locales.toml" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- 主模组只支持 BepInEx / MelonLoader 两种配置，无法以 Debug/Release 配置构建。
+             因此这里不采用 ProjectReference（否则本工程以 Debug/Release 构建时，主模组会因
+             配置不匹配而编译失败），改为直接引用其 BepInEx 构建产物作为编译期依赖。
+             构建本工程前，请先以 BepInEx 配置构建主模组（dotnet build -c BepInEx）。 -->
+        <Reference Include="net.stevexmh.TnTRFMod">
+            <HintPath>..\TnTRFMod\TnTRFMod\bin\BepInEx\net6.0\net.stevexmh.TnTRFMod.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="Tommy">
+            <HintPath>..\TnTRFMod\TnTRFMod\bin\BepInEx\net6.0\Tommy.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+    </ItemGroup>
+
+    <Target Name="PostBuildCopy" AfterTargets="PostBuildEvent" Condition="$(CopyOutputFiles) == true">
+        <Copy SourceFiles="$(TargetDir)$(AssemblyName).dll" DestinationFolder="$(GameDir)\BepInEx\plugins\$(AssemblyName)"/>
+        <Copy Condition="$(DefineConstants.Contains('DEBUG')) And Exists('$(TargetDir)$(AssemblyName).pdb')" SourceFiles="$(TargetDir)$(AssemblyName).pdb" DestinationFolder="$(GameDir)\BepInEx\plugins\$(AssemblyName)"/>
+    </Target>
+</Project>
